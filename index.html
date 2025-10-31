@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>性格色彩测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.bootcdn.net/ajax/libs/daisyui/4.12.10/full.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .question-card {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .result-card {
+            animation: slideUp 0.6s ease-out;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 标题区域 -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-palette text-purple-600 mr-3"></i>
+                性格色彩测试
+            </h1>
+            <p class="text-gray-600 text-lg">发现你的真实色彩，了解独特的自己</p>
+        </div>
+
+        <!-- 进度条 -->
+        <div class="mb-8">
+            <div class="flex justify-between text-sm text-gray-600 mb-2">
+                <span>进度</span>
+                <span id="progressText">0/30</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+                <div id="progressBar" class="progress-bar bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- 测试区域 -->
+        <div id="testArea" class="bg-white rounded-2xl shadow-xl p-8">
+            <!-- 开始页面 -->
+            <div id="startPage" class="text-center">
+                <div class="mb-6">
+                    <i class="fas fa-play-circle text-6xl text-purple-500 mb-4"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">开始你的性格探索之旅</h2>
+                <p class="text-gray-600 mb-6">本测试共30道题目，每题请选择最符合你的选项</p>
+                <button onclick="startTest()" class="btn btn-primary btn-lg">
+                    <i class="fas fa-rocket mr-2"></i>
+                    开始测试
+                </button>
+            </div>
+
+            <!-- 题目区域 -->
+            <div id="questionArea" class="hidden">
+                <div class="mb-6">
+                    <h3 id="questionTitle" class="text-xl font-bold text-gray-800 mb-2"></h3>
+                    <p id="questionText" class="text-gray-600"></p>
+                </div>
+                
+                <div id="optionsArea" class="space-y-4">
+                    <!-- 选项将通过JavaScript动态生成 -->
+                </div>
+
+                <div class="flex justify-between mt-8">
+                    <button id="prevBtn" onclick="previousQuestion()" class="btn btn-ghost" disabled>
+                        <i class="fas fa-chevron-left mr-2"></i>
+                        上一题
+                    </button>
+                    <button id="nextBtn" onclick="nextQuestion()" class="btn btn-primary" disabled>
+                        下一题
+                        <i class="fas fa-chevron-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 结果区域 -->
+            <div id="resultArea" class="hidden">
+                <div class="text-center mb-6">
+                    <i class="fas fa-trophy text-6xl text-yellow-500 mb-4"></i>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">测试结果</h2>
+                    <p class="text-gray-600">你的性格色彩分析</p>
+                </div>
+
+                <div id="resultContent" class="space-y-6">
+                    <!-- 结果将通过JavaScript动态生成 -->
+                </div>
+
+                <div class="text-center mt-8">
+                    <button onclick="restartTest()" class="btn btn-outline btn-primary">
+                        <i class="fas fa-redo mr-2"></i>
+                        重新测试
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 测试题目数据
+        const questions = [
+            {
+                id: 1,
+                title: "当遇到困难时，你通常会：",
+                text: "面对挑战，你的第一反应是什么？",
+                options: [
+                    { text: "立即行动，寻找解决方案", color: "red", value: 3 },
+                    { text: "仔细分析，制定详细计划", color: "blue", value: 3 },
+                    { text: "寻求他人帮助和建议", color: "yellow", value: 3 },
+                    { text: "保持冷静，相信船到桥头自然直", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 2,
+                title: "在社交场合中，你倾向于：",
+                text: "你如何处理社交互动？",
+                options: [
+                    { text: "成为焦点，主动与人交谈", color: "red", value: 3 },
+                    { text: "观察他人，选择性参与对话", color: "blue", value: 3 },
+                    { text: "轻松自在，与每个人友好相处", color: "yellow", value: 3 },
+                    { text: "安静倾听，只在必要时发言", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 3,
+                title: "做决定时，你更依赖：",
+                text: "你的决策方式是什么？",
+                options: [
+                    { text: "直觉和第一感觉", color: "red", value: 3 },
+                    { text: "逻辑分析和数据支持", color: "blue", value: 3 },
+                    { text: "他人意见和团队共识", color: "yellow", value: 3 },
+                    { text: "经验和传统方法", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 4,
+                title: "工作中，你最重视：",
+                text: "什么最能激励你？",
+                options: [
+                    { text: "成就感和挑战性任务", color: "red", value: 3 },
+                    { text: "精确性和完美结果", color: "blue", value: 3 },
+                    { text: "和谐的工作环境", color: "yellow", value: 3 },
+                    { text: "稳定性和安全感", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 5,
+                title: "面对变化时，你会：",
+                text: "你如何应对改变？",
+                options: [
+                    { text: "兴奋迎接，主动推动变化", color: "red", value: 3 },
+                    { text: "谨慎评估，制定应对策略", color: "blue", value: 3 },
+                    { text: "乐观适应，相信会变更好", color: "yellow", value: 3 },
+                    { text: "保持现状，逐步适应变化", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 6,
+                title: "表达观点时，你通常：",
+                text: "你的沟通风格是什么？",
+                options: [
+                    { text: "直接了当，不拐弯抹角", color: "red", value: 3 },
+                    { text: "详细解释，提供充分理由", color: "blue", value: 3 },
+                    { text: "委婉表达，照顾他人感受", color: "yellow", value: 3 },
+                    { text: "简洁明了，避免过多争论", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 7,
+                title: "处理冲突时，你会：",
+                text: "你如何解决分歧？",
+                options: [
+                    { text: "直面问题，坚持自己立场", color: "red", value: 3 },
+                    { text: "理性分析，寻找最佳方案", color: "blue", value: 3 },
+                    { text: "调解妥协，寻求双赢结果", color: "yellow", value: 3 },
+                    { text: "避免冲突，维持表面和谐", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 8,
+                title: "时间管理上，你倾向于：",
+                text: "你如何安排时间？",
+                options: [
+                    { text: "同时处理多项任务", color: "red", value: 3 },
+                    { text: "按优先级严格排序", color: "blue", value: 3 },
+                    { text: "灵活调整，顺其自然", color: "yellow", value: 3 },
+                    { text: "按部就班，按计划执行", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 9,
+                title: "学习新事物时，你：",
+                text: "你的学习方式是什么？",
+                options: [
+                    { text: "立即动手实践", color: "red", value: 3 },
+                    { text: "深入研究理论", color: "blue", value: 3 },
+                    { text: "与他人讨论交流", color: "yellow", value: 3 },
+                    { text: "循序渐进学习", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 10,
+                title: "在团队中，你通常：",
+                text: "你的团队角色是什么？",
+                options: [
+                    { text: "领导指挥，制定方向", color: "red", value: 3 },
+                    { text: "分析规划，确保质量", color: "blue", value: 3 },
+                    { text: "协调关系，营造氛围", color: "yellow", value: 3 },
+                    { text: "支持配合，稳定执行", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 11,
+                title: "面对压力时，你：",
+                text: "压力下的反应模式？",
+                options: [
+                    { text: "转化为动力，更加努力", color: "red", value: 3 },
+                    { text: "冷静分析，寻找解决方案", color: "blue", value: 3 },
+                    { text: "保持乐观，相信会好转", color: "yellow", value: 3 },
+                    { text: "降低期望，减少压力源", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 12,
+                title: "制定目标时，你：",
+                text: "你的目标设定方式？",
+                options: [
+                    { text: "设定宏大挑战性的目标", color: "red", value: 3 },
+                    { text: "设定具体可衡量的目标", color: "blue", value: 3 },
+                    { text: "设定积极有意义的目标", color: "yellow", value: 3 },
+                    { text: "设定现实可达成的目标", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 13,
+                title: "处理细节时，你：",
+                text: "你对细节的关注程度？",
+                options: [
+                    { text: "关注大局，细节交给他人", color: "red", value: 3 },
+                    { text: "追求完美，注重每个细节", color: "blue", value: 3 },
+                    { text: "把握重点，适度关注细节", color: "yellow", value: 3 },
+                    { text: "按标准执行，确保基本正确", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 14,
+                title: "接受批评时，你：",
+                text: "你如何应对负面反馈？",
+                options: [
+                    { text: "据理力争，维护自己观点", color: "red", value: 3 },
+                    { text: "理性分析，改进不足之处", color: "blue", value: 3 },
+                    { text: "虚心接受，感谢对方建议", color: "yellow", value: 3 },
+                    { text: "内心难过，但表面平静", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 15,
+                title: "创新想法上，你：",
+                text: "你的创新倾向如何？",
+                options: [
+                    { text: "喜欢突破传统，大胆创新", color: "red", value: 3 },
+                    { text: "基于逻辑，系统性创新", color: "blue", value: 3 },
+                    { text: "集思广益，集体创新", color: "yellow", value: 3 },
+                    { text: "在熟悉基础上小步改进", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 16,
+                title: "表达情感时，你：",
+                text: "你的情感表达方式？",
+                options: [
+                    { text: "直接热烈，情感外露", color: "red", value: 3 },
+                    { text: "克制理性，逻辑表达", color: "blue", value: 3 },
+                    { text: "温暖关怀，照顾他人", color: "yellow", value: 3 },
+                    { text: "内敛含蓄，不轻易表露", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 17,
+                title: "处理风险时，你：",
+                text: "你的风险偏好如何？",
+                options: [
+                    { text: "敢于冒险，追求高回报", color: "red", value: 3 },
+                    { text: "计算风险，做最坏打算", color: "blue", value: 3 },
+                    { text: "适度冒险，保持乐观", color: "yellow", value: 3 },
+                    { text: "规避风险，安全第一", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 18,
+                title: "在聚会中，你：",
+                text: "你的社交表现如何？",
+                options: [
+                    { text: "活跃气氛，成为中心", color: "red", value: 3 },
+                    { text: "观察分析，选择性参与", color: "blue", value: 3 },
+                    { text: "友好交流，照顾每个人", color: "yellow", value: 3 },
+                    { text: "安静陪伴，享受当下", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 19,
+                title: "面对失败时，你：",
+                text: "你如何应对挫折？",
+                options: [
+                    { text: "立即振作，重新开始", color: "red", value: 3 },
+                    { text: "分析原因，总结经验", color: "blue", value: 3 },
+                    { text: "保持积极，相信下次更好", color: "yellow", value: 3 },
+                    { text: "需要时间恢复，慢慢调整", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 20,
+                title: "工作风格上，你：",
+                text: "你的工作方式特点？",
+                options: [
+                    { text: "快速行动，边做边调整", color: "red", value: 3 },
+                    { text: "计划周密，按部就班执行", color: "blue", value: 3 },
+                    { text: "灵活应变，适时调整策略", color: "yellow", value: 3 },
+                    { text: "稳定持续，保持工作节奏", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 21,
+                title: "对待规则时，你：",
+                text: "你对规章制度的态度？",
+                options: [
+                    { text: "挑战规则，寻求突破", color: "red", value: 3 },
+                    { text: "理解规则，合理运用", color: "blue", value: 3 },
+                    { text: "在规则内寻找创新空间", color: "yellow", value: 3 },
+                    { text: "严格遵守，维护秩序", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 22,
+                title: "激励他人时，你：",
+                text: "你的激励方式是什么？",
+                options: [
+                    { text: "设定挑战，激发斗志", color: "red", value: 3 },
+                    { text: "展示愿景，理性说服", color: "blue", value: 3 },
+                    { text: "情感共鸣，温暖鼓励", color: "yellow", value: 3 },
+                    { text: "以身作则，默默支持", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 23,
+                title: "处理信息时，你：",
+                text: "你的信息处理方式？",
+                options: [
+                    { text: "快速抓住重点，立即行动", color: "red", value: 3 },
+                    { text: "深入分析，确保准确理解", color: "blue", value: 3 },
+                    { text: "关注对人的影响，情感考量", color: "yellow", value: 3 },
+                    { text: "逐步消化，稳妥处理", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 24,
+                title: "面对未知时，你：",
+                text: "你对未知事物的态度？",
+                options: [
+                    { text: "兴奋探索，主动迎接", color: "red", value: 3 },
+                    { text: "理性研究，降低不确定性", color: "blue", value: 3 },
+                    { text: "乐观期待，相信会变好", color: "yellow", value: 3 },
+                    { text: "谨慎观望，逐步适应", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 25,
+                title: "在竞争中，你：",
+                text: "你的竞争心态如何？",
+                options: [
+                    { text: "渴望胜利，全力以赴", color: "red", value: 3 },
+                    { text: "追求卓越，超越自我", color: "blue", value: 3 },
+                    { text: "享受过程，重视友谊", color: "yellow", value: 3 },
+                    { text: "避免竞争，和谐共处", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 26,
+                title: "表达赞美时，你：",
+                text: "你如何称赞他人？",
+                options: [
+                    { text: "直接称赞成就和能力", color: "red", value: 3 },
+                    { text: "具体指出优点和贡献", color: "blue", value: 3 },
+                    { text: "真诚表达欣赏和感谢", color: "yellow", value: 3 },
+                    { text: "用行动而非言语表达", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 27,
+                title: "处理紧急情况时，你：",
+                text: "危机时刻的反应模式？",
+                options: [
+                    { text: "立即掌控局面，果断行动", color: "red", value: 3 },
+                    { text: "冷静分析，制定应急方案", color: "blue", value: 3 },
+                    { text: "安抚情绪，团结协作应对", color: "yellow", value: 3 },
+                    { text: "按预案执行，保持镇定", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 28,
+                title: "个人成长上，你：",
+                text: "你的成长动力来源？",
+                options: [
+                    { text: "设定更高目标，不断突破", color: "red", value: 3 },
+                    { text: "完善知识体系，提升能力", color: "blue", value: 3 },
+                    { text: "增进人际关系，丰富情感", color: "yellow", value: 3 },
+                    { text: "稳步前进，持续积累", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 29,
+                title: "对待承诺时，你：",
+                text: "你对承诺的态度如何？",
+                options: [
+                    { text: "言出必行，说到做到", color: "red", value: 3 },
+                    { text: "深思熟虑后承诺，确保兑现", color: "blue", value: 3 },
+                    { text: "真诚承诺，尽力而为", color: "yellow", value: 3 },
+                    { text: "谨慎承诺，确保稳妥", color: "green", value: 3 }
+                ]
+            },
+            {
+                id: 30,
+                title: "人生态度上，你：",
+                text: "你对生活的总体态度？",
+                options: [
+                    { text: "积极进取，主宰命运", color: "red", value: 3 },
+                    { text: "理性规划，追求完美", color: "blue", value: 3 },
+                    { text: "乐观豁达，享受人生", color: "yellow", value: 3 },
+                    { text: "顺其自然，知足常乐", color: "green", value: 3 }
+                ]
+            }
+        ];
+
+        // 全局变量
+        let currentQuestion = 0;
+        let answers = [];
+        let scores = { red: 0, blue: 0, yellow: 0, green: 0 };
+
+        // 开始测试
+        function startTest() {
+            document.getElementById('startPage').classList.add('hidden');
+            document.getElementById('questionArea').classList.remove('hidden');
+            showQuestion();
+        }
+
+        // 显示题目
+        function showQuestion() {
+            const question = questions[currentQuestion];
+            document.getElementById('questionTitle').textContent = `第${currentQuestion + 1}题：${question.title}`;
+            document.getElementById('questionText').textContent = question.text;
+            
+            const optionsArea = document.getElementById('optionsArea');
+            optionsArea.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'question-card';
+                optionDiv.innerHTML = `
+                    <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-300 hover:bg-purple-50 transition-all">
+                        <input type="radio" name="answer" value="${index}" class="radio radio-primary mr-3" onchange="selectAnswer()">
+                        <span class="text-gray-700">${option.text}</span>
+                    </label>
+                `;
+                optionsArea.appendChild(optionDiv);
+            });
+
+            // 恢复之前的选择
+            if (answers[currentQuestion] !== undefined) {
+                const radios = document.getElementsByName('answer');
+                radios[answers[currentQuestion]].checked = true;
+            }
+
+            updateProgress();
+            updateButtons();
+        }
+
+        // 选择答案
+        function selectAnswer() {
+            const radios = document.getElementsByName('answer');
+            for (let i = 0; i < radios.length; i++) {
+                if (radios[i].checked) {
+                    answers[currentQuestion] = i;
+                    break;
+                }
+            }
+            updateButtons();
+        }
+
+        // 上一题
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion();
+            }
+        }
+
+        // 下一题
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                showQuestion();
+            } else {
+                calculateResult();
+            }
+        }
+
+        // 更新进度
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('progressText').textContent = `${currentQuestion + 1}/${questions.length}`;
+        }
+
+        // 更新按钮状态
+        function updateButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            prevBtn.disabled = currentQuestion === 0;
+            nextBtn.disabled = answers[currentQuestion] === undefined;
+            
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.innerHTML = '查看结果 <i class="fas fa-chart-bar ml-2"></i>';
+            } else {
+                nextBtn.innerHTML = '下一题 <i class="fas fa-chevron-right ml-2"></i>';
+            }
+        }
+
+        // 计算结果
+        function calculateResult() {
+            // 重置分数
+            scores = { red: 0, blue: 0, yellow: 0, green: 0 };
+            
+            // 计算各色彩得分
+            answers.forEach((answerIndex, questionIndex) => {
+                const color = questions[questionIndex].options[answerIndex].color;
+                scores[color] += 3;
+            });
+
+            // 显示结果
+            showResult();
+        }
+
+        // 显示结果
+        function showResult() {
+            document.getElementById('questionArea').classList.add('hidden');
+            document.getElementById('resultArea').classList.remove('hidden');
+
+            const maxScore = Math.max(...Object.values(scores));
+            const dominantColor = Object.keys(scores).find(key => scores[key] === maxScore);
+            
+            const colorProfiles = {
+                red: {
+                    name: "红色性格",
+                    color: "bg-red-500",
+                    icon: "fas fa-fire",
+                    traits: ["行动力强", "目标导向", "竞争意识", "领导才能"],
+                    description: "你是充满激情和动力的红色性格！你天生具有领导才能，喜欢挑战和竞争，行动迅速果断。你渴望成功，不怕困难，总是勇往直前。",
+                    strengths: "决策迅速、执行力强、勇于冒险、富有激情",
+                    weaknesses: "可能过于急躁、缺乏耐心、容易冲动"
+                },
+                blue: {
+                    name: "蓝色性格",
+                    color: "bg-blue-500",
+                    icon: "fas fa-brain",
+                    traits: ["理性分析", "追求完美", "注重细节", "逻辑性强"],
+                    description: "你是理性严谨的蓝色性格！你思维缜密，追求完美，做事有条不紊。你重视质量和精确性，善于分析和解决问题。",
+                    strengths: "逻辑清晰、追求完美、注重细节、计划周密",
+                    weaknesses: "可能过于挑剔、优柔寡断、完美主义"
+                },
+                yellow: {
+                    name: "黄色性格",
+                    color: "bg-yellow-500",
+                    icon: "fas fa-sun",
+                    traits: ["乐观开朗", "善于社交", "富有创意", "情感丰富"],
+                    description: "你是阳光温暖的黄色性格！你乐观积极，善于表达，喜欢与人交往。你富有感染力，能够激励他人，营造和谐愉快的氛围。",
+                    strengths: "乐观积极、善于沟通、富有同情心、创意丰富",
+                    weaknesses: "可能缺乏专注、情绪波动、过于理想化"
+                },
+                green: {
+                    name: "绿色性格",
+                    color: "bg-green-500",
+                    icon: "fas fa-leaf",
+                    traits: ["温和稳定", "忠诚可靠", "耐心倾听", "和谐共处"],
+                    description: "你是平和稳定的绿色性格！你温和友善，忠诚可靠，是很好的倾听者。你追求和谐稳定，不喜欢冲突，做事踏实稳重。",
+                    strengths: "稳定可靠、耐心倾听、忠诚友善、和谐共处",
+                    weaknesses: "可能过于保守、缺乏主见、抗拒变化"
+                }
+            };
+
+            const profile = colorProfiles[dominantColor];
+            const resultContent = document.getElementById('resultContent');
+            
+            resultContent.innerHTML = `
+                <div class="result-card bg-gradient-to-r ${profile.color} text-white p-6 rounded-xl">
+                    <div class="text-center">
+                        <i class="${profile.icon} text-4xl mb-3"></i>
+                        <h3 class="text-2xl font-bold mb-2">${profile.name}</h3>
+                        <p class="text-lg opacity-90">${profile.description}</p>
+                    </div>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="bg-white border border-gray-200 p-4 rounded-lg">
+                        <h4 class="font-bold text-green-600 mb-2">
+                            <i class="fas fa-thumbs-up mr-2"></i>核心优势
+                        </h4>
+                        <p class="text-gray-700">${profile.strengths}</p>
+                    </div>
+                    
+                    <div class="bg-white border border-gray-200 p-4 rounded-lg">
+                        <h4 class="font-bold text-orange-600 mb-2">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>注意方面
+                        </h4>
+                        <p class="text-gray-700">${profile.weaknesses}</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-gray-800 mb-3">性格特征</h4>
+                    <div class="flex flex-wrap gap-2">
+                        ${profile.traits.map(trait => `
+                            <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm">
+                                ${trait}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-gray-800 mb-3">各色彩得分</h4>
+                    <div class="space-y-2">
+                        ${Object.entries(scores).map(([color, score]) => `
+                            <div class="flex items-center justify-between">
+                                <span class="capitalize font-medium">${color}色能量</span>
+                                <div class="flex items-center">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2 mr-2">
+                                        <div class="bg-${color}-500 h-2 rounded-full" style="width: ${(score/90)*100}%"></div>
+                                    </div>
+                                    <span class="text-sm font-bold">${score}分</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // 重新测试
+        function restartTest() {
+            currentQuestion = 0;
+            answers = [];
+            scores = { red: 0, blue: 0, yellow: 0, green: 0 };
+            
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('startPage').classList.remove('hidden');
+            
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressText').textContent = '0/30';
+        }
+    </script>
+</body>
+</html>
